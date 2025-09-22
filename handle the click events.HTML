@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Button Click Event Handler</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .btn-container button { margin: 5px; padding: 10px; cursor: pointer; }
+        .btn-container p { margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>Button Click Event Examples</h1>
+
+    <hr>
+
+    <!-- Example 1: Handling a single button click -->
+    <div class="btn-container">
+        <h2>Single Button Click</h2>
+        <button id="alert-button">Click for Alert</button>
+    </div>
+
+    <hr>
+
+    <!-- Example 2: Handling multiple buttons with the same class -->
+    <div class="btn-container">
+        <h2>Multiple Buttons (same class)</h2>
+        <button class="log-button">Button 1</button>
+        <button class="log-button">Button 2</button>
+        <button class="log-button">Button 3</button>
+        <p id="multiple-feedback">Click a button to see a message.</p>
+    </div>
+
+    <hr>
+
+    <!-- Example 3: Event delegation for dynamically added buttons -->
+    <div class="btn-container" id="delegation-container">
+        <h2>Event Delegation</h2>
+        <button class="dynamic-button">Initial Button</button>
+        <button id="add-btn">Add New Button</button>
+        <p id="delegation-feedback">Click an initial or new button.</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- Example 1: Single button click ---
+            const alertButton = document.getElementById('alert-button');
+
+            // Add a click event listener to the single button
+            alertButton.addEventListener('click', () => {
+                alert('The "Click for Alert" button was clicked!');
+            });
+
+            // --- Example 2: Multiple buttons with the same class ---
+            const logButtons = document.querySelectorAll('.log-button');
+            const multipleFeedback = document.getElementById('multiple-feedback');
+
+            // Iterate over all buttons with the class 'log-button'
+            logButtons.forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const buttonText = event.target.textContent;
+                    multipleFeedback.textContent = `You clicked: ${buttonText}`;
+                    console.log(`Log button clicked: ${buttonText}`);
+                });
+            });
+
+            // --- Example 3: Event delegation ---
+            const delegationContainer = document.getElementById('delegation-container');
+            const addButton = document.getElementById('add-btn');
+            const delegationFeedback = document.getElementById('delegation-feedback');
+            let buttonCount = 1;
+
+            // Use event delegation by placing one listener on the parent container
+            delegationContainer.addEventListener('click', (event) => {
+                // The `event.target` is the actual element that was clicked
+                if (event.target.classList.contains('dynamic-button')) {
+                    delegationFeedback.textContent = `You clicked the button: ${event.target.textContent}`;
+                }
+            });
+
+            // Add a new button to the container dynamically
+            addButton.addEventListener('click', () => {
+                buttonCount++;
+                const newButton = document.createElement('button');
+                newButton.className = 'dynamic-button'; // Give it the class we are listening for
+                newButton.textContent = `New Button ${buttonCount}`;
+                
+                // Insert the new button just before the "Add New Button"
+                delegationContainer.insertBefore(newButton, addButton);
+            });
+        });
+    </script>
+</body>
+</html>
