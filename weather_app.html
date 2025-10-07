@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Weather Dashboard</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide icons for aesthetics -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom CSS for a better aesthetic */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #0c4a6e 100%); /* Deep Blue Gradient */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .weather-card {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 
+                        0 10px 10px -5px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.1); /* Semi-transparent background */
+        }
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Hide default search button appearance */
+        input[type="search"]::-webkit-search-cancel-button,
+        input[type="search"]::-webkit-search-clear-button {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="w-full max-w-4xl mx-auto p-6 lg:p-10 weather-card rounded-3xl text-white">
+        
+        <h1 class="text-3xl sm:text-4xl font-extrabold mb-8 text-center tracking-tight">
+            <i data-lucide="cloud-sun" class="inline-block w-8 h-8 mr-2 text-yellow-300"></i> Global Weather Monitor
+        </h1>
+
+        <!-- Search and Location Inputs -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-8">
+            <div class="flex flex-1 relative">
+                <input type="search" id="cityInput" placeholder="Enter city name (e.g., Tokyo, London)"
+                       class="w-full p-3 pl-10 text-gray-800 rounded-lg shadow-inner focus:outline-none focus:ring-2 focus:ring-blue-400 transition duration-150">
+                <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+            </div>
+            <button id="searchButton" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg transition duration-150 ease-in-out transform hover:scale-[1.02] active:scale-[0.98]">
+                Search City
+            </button>
+            <button id="currentLocationButton" 
+                    class="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg transition duration-150 ease-in-out transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center">
+                <div id="loadingIndicator" class="hidden loading-spinner mr-2"></div>
+                <i data-lucide="map-pin" class="w-5 h-5 mr-2" id="pinIcon"></i> 
+                Current Location
+            </button>
+        </div>
+
+        <!-- Weather Display Card -->
+        <div id="weatherDisplay" class="bg-white/10 p-6 rounded-2xl border border-white/20 hidden">
+            <!-- Main Display Area -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b border-white/30 pb-4">
+                <div>
+                    <h2 id="locationName" class="text-4xl sm:text-5xl font-bold mb-1">---</h2>
+                    <p id="description" class="text-lg sm:text-xl font-light capitalize text-yellow-300">---</p>
+                </div>
+                <div class="flex items-center mt-4 md:mt-0">
+                    <img id="weatherIcon" alt="Weather Icon" class="w-16 h-16 sm:w-20 sm:h-20 mr-2">
+                    <span id="temperature" class="text-6xl sm:text-8xl font-thin">--</span>
+                    <span class="text-4xl sm:text-6xl font-normal ml-1">&deg;C</span>
+                </div>
+            </div>
+
+            <!-- Details Grid -->
+            <div class="grid grid-cols-2 gap-4 text-center">
+                
+                <!-- Humidity -->
+                <div class="bg-white/10 p-4 rounded-xl border border-white/10 flex flex-col items-center">
+                    <i data-lucide="droplets" class="w-6 h-6 mb-2 text-blue-300"></i>
+                    <p class="text-sm uppercase opacity-75">Humidity</p>
+                    <p id="humidity" class="text-2xl font-semibold mt-1">--%</p>
+                </div>
+                
+                <!-- Wind Speed -->
+                <div class="bg-white/10 p-4 rounded-xl border border-white/10 flex flex-col items-center">
+                    <i data-lucide="wind" class="w-6 h-6 mb-2 text-gray-300"></i>
+                    <p class="text-sm uppercase opacity-75">Wind Speed</p>
+                    <p id="windSpeed" class="text-2xl font-semibold mt-1">-- m/s</p>
+                </div>
+                
+                <!-- Visibility -->
+                <div class="bg-white/10 p-4 rounded-xl border border-white/10 flex flex-col items-center">
+                    <i data-lucide="eye" class="w-6 h-6 mb-2 text-purple-300"></i>
+                    <p class="text-sm uppercase opacity-75">Visibility</p>
+                    <p id="visibility" class="text-2xl font-semibold mt-1">-- km</p>
+                </div>
+
+                <!-- Pressure -->
+                <div class="bg-white/10 p-4 rounded-xl border border-white/10 flex flex-col items-center">
+                    <i data-lucide="gauge" class="w-6 h-6 mb-2 text-red-300"></i>
+                    <p class="text-sm uppercase opacity-75">Pressure</p>
+                    <p id="pressure" class="text-2xl font-semibold mt-1">-- hPa</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error/Initial Message -->
+        <div id="messageDisplay" class="text-center p-6 bg-white/10 rounded-xl text-lg font-light">
+            <!-- Initial message content is set by JavaScript -->
+            Initializing...
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Initialize Lucide icons on script load
+        lucide.createIcons();
+
+        // --- Configuration ---
+        // Your OpenWeatherMap API key (from script.js)
+        const WEATHER_API_KEY = "7456b1a17d2aa40015c0a99b7b89c456"; 
+        const API_BASE_URL = "https://api.openweathermap.org/data/2.5/weather";
+
+        // --- DOM Elements ---
+        const cityInput = document.getElementById('cityInput');
+        const searchButton = document.getElementById('searchButton');
+        const currentLocationButton = document.getElementById('currentLocationButton');
+        const weatherDisplay = document.getElementById('weatherDisplay');
+        const messageDisplay = document.getElementById('messageDisplay');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const pinIcon = document.getElementById('pinIcon');
+
+        // Weather output elements
+        const locationName = document.getElementById('locationName');
+        const description = document.getElementById('description');
+        const temperature = document.getElementById('temperature');
+        const humidity = document.getElementById('humidity');
+        const windSpeed = document.getElementById('windSpeed');
+        const visibility = document.getElementById('visibility');
+        const pressure = document.getElementById('pressure');
+        const weatherIcon = document.getElementById('weatherIcon');
+
+        /**
+         * Utility function to show/hide sections and display messages.
+         * @param {string} msg - The message to display.
+         * @param {boolean} isError - True if the message is an error.
+         */
+        function updateMessage(msg, isError = false) {
+            // Hide weather display and show message area
+            weatherDisplay.classList.add('hidden');
+            messageDisplay.classList.remove('hidden');
+            
+            // Set the main message
+            messageDisplay.innerHTML = `<p class="font-bold mb-2">${isError ? 'Error: ' : ''}${msg}</p>`;
+            
+            // Add instruction hint for non-error messages
+            if (!isError) {
+                messageDisplay.innerHTML += `<p class="text-xs mt-2 opacity-60">
+                    Enter a city or click 'Current Location' to view the weather.
+                </p>`;
+            }
+        }
+
+        /**
+         * Fetches weather data from the API.
+         * @param {string} url - The complete API URL.
+         */
+        async function fetchWeatherData(url) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'City not found or API error.');
+                }
+                const data = await response.json();
+                renderWeather(data);
+            } catch (error) {
+                console.error("Fetch error:", error);
+                updateMessage(`Could not retrieve weather data. ${error.message}`, true);
+            }
+        }
+
+        /**
+         * Fetches weather by city name.
+         * @param {string} city - Name of the city.
+         */
+        function fetchWeatherByCity(city) {
+            const url = `${API_BASE_URL}?q=${encodeURIComponent(city)}&appid=${WEATHER_API_KEY}&units=metric`;
+            fetchWeatherData(url);
+        }
+
+        /**
+         * Fetches weather by coordinates.
+         * @param {number} lat - Latitude.
+         * @param {number} lon - Longitude.
+         */
+        function fetchWeatherByCoords(lat, lon) {
+            const url = `${API_BASE_URL}?lat=${lat}&lon=${lon}&appid=${WEATHER_API_KEY}&units=metric`;
+            fetchWeatherData(url);
+        }
+
+        /**
+         * Renders the fetched weather data to the DOM.
+         * @param {object} data - Weather data object from OpenWeatherMap.
+         */
+        function renderWeather(data) {
+            // Show the display area and hide the message area
+            weatherDisplay.classList.remove('hidden');
+            messageDisplay.classList.add('hidden');
+
+            // Populate the data
+            locationName.textContent = `${data.name}, ${data.sys.country}`;
+            description.textContent = data.weather[0].description;
+            temperature.textContent = Math.round(data.main.temp);
+            humidity.textContent = `${data.main.humidity}%`;
+            windSpeed.textContent = `${data.wind.speed.toFixed(1)} m/s`;
+            
+            // Visibility is in meters, convert to kilometers
+            const visibilityKm = data.visibility / 1000;
+            visibility.textContent = `${visibilityKm.toFixed(1)} km`;
+            
+            pressure.textContent = `${data.main.pressure} hPa`;
+            
+            // Set weather icon
+            const iconCode = data.weather[0].icon;
+            weatherIcon.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+            weatherIcon.alt = data.weather[0].description;
+
+            // Update icon color based on main weather (simple heuristic)
+            const mainWeather = data.weather[0].main.toLowerCase();
+            let iconColor = 'text-yellow-300'; // Default for clear/sun
+            if (mainWeather.includes('cloud')) iconColor = 'text-gray-300';
+            else if (mainWeather.includes('rain') || mainWeather.includes('drizzle')) iconColor = 'text-blue-300';
+            else if (mainWeather.includes('snow')) iconColor = 'text-white';
+            else if (mainWeather.includes('thunder')) iconColor = 'text-purple-300';
+
+            description.className = `text-lg sm:text-xl font-light capitalize ${iconColor}`;
+        }
+
+        // --- Event Handlers ---
+
+        searchButton.addEventListener('click', () => {
+            const city = cityInput.value.trim();
+            if (city) {
+                fetchWeatherByCity(city);
+            } else {
+                updateMessage("Please enter a valid city name.", true);
+            }
+        });
+
+        cityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+
+        currentLocationButton.addEventListener('click', () => {
+            // Show loading state
+            loadingIndicator.classList.remove('hidden');
+            pinIcon.classList.add('hidden');
+            currentLocationButton.disabled = true;
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        fetchWeatherByCoords(lat, lon);
+                        // Hide loading state
+                        loadingIndicator.classList.add('hidden');
+                        pinIcon.classList.remove('hidden');
+                        currentLocationButton.disabled = false;
+                    },
+                    (error) => {
+                        console.error("Geolocation error:", error);
+                        let msg = "Geolocation failed. Please ensure location services are enabled or try searching a city.";
+                        if (error.code === error.PERMISSION_DENIED) {
+                            msg = "Location permission denied. Please allow access to view current weather. Check your browser/system settings.";
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            msg = "Location information is unavailable. Check your network or GPS status.";
+                        } else if (error.code === error.TIMEOUT) {
+                            msg = "The request to get your location timed out. Try again.";
+                        }
+                        updateMessage(msg, true);
+                        // Hide loading state
+                        loadingIndicator.classList.add('hidden');
+                        pinIcon.classList.remove('hidden');
+                        currentLocationButton.disabled = false;
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000, // Timeout after 5 seconds
+                        maximumAge: 0 // Do not use cached position
+                    }
+                );
+            } else {
+                updateMessage("Geolocation is not supported by your browser.", true);
+                // Hide loading state
+                loadingIndicator.classList.add('hidden');
+                pinIcon.classList.remove('hidden');
+                currentLocationButton.disabled = false;
+            }
+        });
+
+        // Initial state message on load
+        window.onload = () => {
+            updateMessage("Welcome! Click a button or search a city to get the weather.");
+        }
+    </script>
+
+</body>
+</html>
